@@ -154,50 +154,59 @@ function barHeight(ev) {
 }
 
 // Row layout with VARIABLE row heights. Events the user has PINNED (row_index set,
-// via drag or the right-click menu) claim their exact row first. The rest auto-pack:
-// major events laid out FIRST (toward the TOP), minors below them; majors and minors
-// never share a row, and a `solo` event gets a dedicated row. With nothing pinned this
-// is exactly the majors-above-minors packing; pins just override where chosen events go.
+// via the arrows or the right-click menu) claim their exact row first. The rest
+// auto-pack: major events laid out FIRST (toward the TOP), minors below them; majors
+// and minors never share a pure-auto row, and a `solo` event gets a dedicated row.
+// Rows track their occupied date-intervals, so auto events can slot into a pinned
+// row (even cross-tier) whenever the dates don't clash — pinning an event into an
+// occupied row merges it in instead of exiling everything else to new rows.
 function layoutLane(events) {
   const byStart = (a, b) => toDays(a.start_date) - toDays(b.start_date) || toDays(a.end_date) - toDays(b.end_date);
-  const rows = [];            // { endDay, height, solo, minor, pinned, placeholder }
+  const rows = [];            // { intervals: [[s,e],...], height, solo, minor, pinned, placeholder }
   const rowOf = {};
   const pinned = events.filter(ev => ev.row_index != null);
   const auto = events.filter(ev => ev.row_index == null);
+  const fits = (r, s, e) => r.intervals.every(([a, b]) => e <= a || s >= b);
+  const newRow = () => ({ intervals: [], height: 24, placeholder: true });
+  const claim = (r, s, e, h, minor) => { r.placeholder = false; r.intervals.push([s, e]); r.height = Math.max(r.height, h); if (r.minor == null) r.minor = minor; };
 
   // 1) pinned events claim their explicit row index (rows above a high pin become
   //    empty placeholders that auto events can later fill).
-  if (pinned.length) {
-    const ensureRow = i => { while (rows.length <= i) rows.push({ endDay: -Infinity, height: 24, placeholder: true }); };
-    for (const ev of [...pinned].sort(byStart)) {
-      const s = toDays(ev.start_date), e = Math.max(toDays(ev.end_date), s + 1);
-      const h = barHeight(ev), i = Math.max(0, ev.row_index | 0);
-      ensureRow(i);
-      const r = rows[i];
-      if (r.placeholder) { r.placeholder = false; r.pinned = true; r.endDay = e; r.height = h; r.minor = ev.importance === 'minor'; }
-      else { r.endDay = Math.max(r.endDay, e); r.height = Math.max(r.height, h); }
-      if (ev.solo) r.solo = true;
-      rowOf[ev.id] = i;
-    }
+  for (const ev of [...pinned].sort(byStart)) {
+    const s = toDays(ev.start_date), e = Math.max(toDays(ev.end_date), s + 1);
+    const i = Math.max(0, ev.row_index | 0);
+    while (rows.length <= i) rows.push(newRow());
+    claim(rows[i], s, e, barHeight(ev), ev.importance === 'minor');
+    rows[i].pinned = true;
+    if (ev.solo) rows[i].solo = true;
+    rowOf[ev.id] = i;
   }
 
   // 2) auto events: majors first (toward the top), then minors.
   const place = (ev, minor) => {
     const s = toDays(ev.start_date), e = Math.max(toDays(ev.end_date), s + 1);
     const h = barHeight(ev);
-    if (ev.solo) { rowOf[ev.id] = rows.length; rows.push({ endDay: e, height: h, solo: true, minor }); return; }
-    let i = rows.findIndex(r => !r.solo && !r.pinned && !r.placeholder && r.minor === minor && s >= r.endDay);   // share a same-tier row
-    if (i !== -1) { rows[i].endDay = e; rows[i].height = Math.max(rows[i].height, h); rowOf[ev.id] = i; return; }
-    i = rows.findIndex(r => r.placeholder);   // else fill an empty gap row left above a high pin
-    if (i !== -1) { rows[i] = { endDay: e, height: h, minor }; rowOf[ev.id] = i; return; }
-    rowOf[ev.id] = rows.length; rows.push({ endDay: e, height: h, minor });   // else a new row at the bottom
+    if (ev.solo) { rowOf[ev.id] = rows.length; rows.push({ intervals: [[s, e]], height: h, solo: true, minor }); return; }
+    let i = rows.findIndex(r => !r.solo && !r.placeholder && r.minor === minor && fits(r, s, e));   // share a same-tier row (pinned or not)
+    if (i === -1) i = rows.findIndex(r => !r.solo && !r.placeholder && r.pinned && fits(r, s, e)); // else squeeze in beside a pin, even cross-tier
+    if (i === -1) i = rows.findIndex(r => r.placeholder);   // else fill an empty gap row left above a high pin
+    if (i === -1) { i = rows.length; rows.push(newRow()); } // else a new row at the bottom
+    claim(rows[i], s, e, h, minor);
+    rowOf[ev.id] = i;
   };
   auto.filter(ev => ev.importance !== 'minor').sort(byStart).forEach(ev => place(ev, false));
   auto.filter(ev => ev.importance === 'minor').sort(byStart).forEach(ev => place(ev, true));
-  if (!rows.length) rows.push({ endDay: 0, height: 24 });
+
+  // 3) drop rows that stayed empty (e.g. a pin parked far below the used rows),
+  //    remapping indices so the lane never shows dead vertical gaps.
+  const map = []; let n = 0;
+  rows.forEach((r, i) => { map[i] = n; if (!r.placeholder) n++; });
+  const kept = rows.filter(r => !r.placeholder);
+  for (const id in rowOf) rowOf[id] = map[rowOf[id]];
+  if (!kept.length) kept.push({ intervals: [], height: 24 });
   const rowY = []; let y = LANE_PAD;
-  for (const r of rows) { rowY.push(y); y += r.height + ROW_GAP; }
-  return { rowOf, rows, rowY, laneH: y - ROW_GAP + LANE_PAD };
+  for (const r of kept) { rowY.push(y); y += r.height + ROW_GAP; }
+  return { rowOf, rows: kept, rowY, laneH: y - ROW_GAP + LANE_PAD };
 }
 
 // ---- rendering ------------------------------------------------------------
@@ -345,7 +354,9 @@ function renderLane(dept, startDays, trackW, ticks, labelToday, unmapped) {
       b.addEventListener('click', e2 => { e2.stopPropagation(); if (!b.disabled) setEventRow(ev, target); });
       return b;
     };
-    ctrls.append(rowBtn('↑', 'Move up a row', ri - 1, ri <= 0), rowBtn('↓', 'Move down a row', ri + 1, false));
+    const aloneOnLastRow = ri === rows.length - 1 && Object.values(rowOf).filter(x => x === ri).length === 1;
+    ctrls.append(rowBtn('↑', 'Move up a row', ri - 1, ri <= 0), rowBtn('↓', 'Move down a row', ri + 1, aloneOnLastRow));
+    if (ev.row_index != null) ctrls.append(rowBtn('⟲', 'Reset to automatic row', null, false));
     bar.appendChild(ctrls);
     bar.appendChild(el('div', 'resize'));
     attachTooltip(bar, ev);
