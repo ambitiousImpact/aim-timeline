@@ -24,6 +24,14 @@ A friendly way to start a session (no clone needed — Claude Code can WebFetch 
 
 ## Working on the code itself
 Vanilla JS frontend in `public/` (no build step), Supabase backend
-(`supabase/schema.sql`), one Netlify function (`netlify/functions/save-change.js`).
-Netlify auto-deploys from `master`. After changing `schema.sql`, the user must
-re-run it in the Supabase SQL editor (it's idempotent — safe to re-run).
+(`supabase/schema.sql`), two Netlify functions: `netlify/functions/save-change.js`
+(writes) and `netlify/functions/keep-alive.js`. Netlify auto-deploys from `master`.
+After changing `schema.sql`, the user must re-run it in the Supabase SQL editor
+(it's idempotent — safe to re-run).
+
+**Keep-alive (added Nov 2026).** Supabase's free plan pauses a project after a week
+without database activity, and the site then shows "Failed to fetch" until someone
+clicks Restore at supabase.com/dashboard (project `adivpzuiwuscvtziiptu`).
+`keep-alive.js` is a scheduled function that runs one read query every Monday and
+Thursday at 09:00 UTC to stop that. It reads rather than writes so nothing appears
+in the History panel. Its runs show in Netlify's function logs.
