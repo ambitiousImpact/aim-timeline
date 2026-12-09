@@ -19,7 +19,7 @@ password-gated write API with copy-paste curl examples. Key rules:
   logged in the History panel under the `name` you send.
 
 A friendly way to start a session (no clone needed — Claude Code can WebFetch it):
-> Read https://raw.githubusercontent.com/Aidan-Alexander/aim-timeline/master/API.md
+> Read https://raw.githubusercontent.com/ambitiousImpact/aim-timeline/master/API.md
 > and help me edit the AIM timeline. I'll give you the edit password when needed.
 
 ## Working on the code itself
