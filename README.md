@@ -91,7 +91,7 @@ Code — e.g. *"Add 'Board retreat' to Ops from 3–7 Mar 2027."*
   > Read https://aim-timeline.netlify.app/API.md
   > and help me edit the AIM timeline. I'll give you the edit password when needed.
 - [`public/API.md`](public/API.md) is the full spec, served at
-  https://aim-timeline.netlify.app/API.md so it works while this repo is private; [`CLAUDE.md`](CLAUDE.md) means Claude Code
+  https://aim-timeline.netlify.app/API.md so Claude can read it straight from the site; [`CLAUDE.md`](CLAUDE.md) means Claude Code
   auto-knows how to help when opened in this repo.
 - The password is supplied at call time (a shell variable), never stored in the repo.
 
