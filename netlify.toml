@@ -2,6 +2,13 @@
   publish = "public"
   functions = "netlify/functions"
 
+# API.md is the spec colleagues' Claude reads (the repo is private).
+# Serve it as plain text so browsers show it rather than download it.
+[[headers]]
+  for = "/API.md"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+
 # Local dev: `netlify dev` serves /public and the function at
 # http://localhost:8888/.netlify/functions/save-change
 [dev]

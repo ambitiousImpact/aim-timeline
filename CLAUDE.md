@@ -4,7 +4,7 @@ This repo is a web tool showing AIM's big-picture timeline (a swimlane Gantt),
 replacing a spreadsheet. **Live site: https://aim-timeline.netlify.app**
 
 ## When the user wants to view or edit the timeline
-**Read [`API.md`](API.md) and follow it.** It has the read endpoints and the
+**Read [`public/API.md`](public/API.md) and follow it.** It has the read endpoints and the
 password-gated write API with copy-paste curl examples. Key rules:
 
 - **Reads** are public (Supabase REST + the publishable key listed in API.md).
@@ -19,7 +19,7 @@ password-gated write API with copy-paste curl examples. Key rules:
   logged in the History panel under the `name` you send.
 
 A friendly way to start a session (no clone needed — Claude Code can WebFetch it):
-> Read https://raw.githubusercontent.com/ambitiousImpact/aim-timeline/master/API.md
+> Read https://aim-timeline.netlify.app/API.md
 > and help me edit the AIM timeline. I'll give you the edit password when needed.
 
 ## Working on the code itself
