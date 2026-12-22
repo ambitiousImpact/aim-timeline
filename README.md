@@ -9,6 +9,14 @@ of big-picture, org-wide events with an **automatic, attributed change log**.
 - **Change log:** every add / move / edit / delete is logged (who, what, when) and
   shown in the History panel.
 
+## If Aidan is unavailable: what stops, and what to do
+
+**What stops:** nothing straight away. The live timeline keeps working, but it's on hosting and database accounts that only Aidan can get into, so nobody else could fix them.
+
+**What to do:** nothing while it works. If it breaks, AIM can rebuild it on its own accounts: a copy of the timeline's data is saved every week, and [these steps](https://github.com/ambitiousImpact/aim-automations#3-if-the-timeline-breaks) say how to use it.
+
+**AIM staff:** for everything else he set up, see [what stops without him, and what to do](https://github.com/ambitiousImpact/aim-automations#if-aidan-is-suddenly-unavailable-what-stops-and-what-to-do). Both links are private, so if they don't open, ask AIM's operations team for access to AIM's GitHub.
+
 ## Two ways to run
 
 ### 1. Local demo mode (no backend) — try it now
